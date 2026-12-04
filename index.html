@@ -1,0 +1,193 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="light dark">
+<title>Tenderwatch — закупки из открытых источников</title>
+<meta name="description" content="Поиск закупок ЕИС и имущественных торгов с фильтрами по региону, ОКПД2, цене и датам">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='9' fill='%232a5db0'/%3E%3Cpath d='M9 20l4-8 3 5 2-3 5 6z' fill='%23fff' opacity='.92'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+<header class="topbar">
+  <div class="topbar-inner">
+    <a class="brand" href="#search">
+      <span class="logo" aria-hidden="true">
+        <svg viewBox="0 0 32 32" width="28" height="28" fill="none">
+          <rect width="32" height="32" rx="9" fill="currentColor" opacity=".13"/>
+          <path d="M9 21.5 14 11l3.2 6.2L19.4 14l4.6 7.5" stroke="currentColor" stroke-width="2.1"
+                stroke-linecap="round" stroke-linejoin="round"/>
+        </svg>
+      </span>
+      <span class="brand-text">tenderwatch</span>
+    </a>
+
+    <nav class="tabs" id="tabs" role="tablist" aria-label="Разделы">
+      <button role="tab" data-view="search" aria-selected="true">Поиск</button>
+      <button role="tab" data-view="sources" aria-selected="false">Источники</button>
+      <button role="tab" data-view="stats" aria-selected="false">Статистика</button>
+    </nav>
+
+    <div class="meta" id="meta">загрузка…</div>
+  </div>
+</header>
+
+<main class="page">
+  <section class="view" id="view-search">
+    <div class="searchbar">
+      <label class="search-field">
+        <svg class="search-icon" width="18" height="18" viewBox="0 0 16 16" fill="none" aria-hidden="true">
+          <circle cx="7" cy="7" r="4.4" stroke="currentColor" stroke-width="1.6"/>
+          <path d="m10.4 10.4 3 3" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/>
+        </svg>
+        <input type="search" id="q" placeholder="Что ищем — например, ремонт кровли" aria-label="Поиск по тексту">
+        <button type="button" class="search-clear" id="clearQ" aria-label="Очистить поиск" hidden>×</button>
+      </label>
+
+      <div class="searchbar-controls">
+        <div class="law-switch" id="lawChips" role="group" aria-label="Закон"></div>
+
+        <label class="mini-field">
+          <span class="sr-only">Регион</span>
+          <select id="region"><option value="">Все регионы</option></select>
+        </label>
+
+        <label class="mini-field">
+          <span class="sr-only">Сортировка</span>
+          <select id="sort">
+            <option value="published_desc">Сначала новые</option>
+            <option value="published_asc">Сначала старые</option>
+            <option value="price_desc">Дороже</option>
+            <option value="price_asc">Дешевле</option>
+            <option value="end_asc">Скоро окончание</option>
+          </select>
+        </label>
+
+        <button type="button" class="more-toggle" id="moreToggle" aria-expanded="false" aria-controls="morePanel">
+          Ещё фильтры
+          <span class="count" id="activeCount" hidden>0</span>
+        </button>
+      </div>
+
+      <div class="quick" id="quickChips" aria-label="Быстрые запросы"></div>
+
+      <form class="more-panel" id="morePanel" hidden autocomplete="off">
+        <div class="more-grid">
+          <label class="field">
+            <span class="label">Сумма от</span>
+            <input type="number" id="priceMin" inputmode="numeric" placeholder="0">
+          </label>
+          <label class="field">
+            <span class="label">Сумма до</span>
+            <input type="number" id="priceMax" inputmode="numeric" placeholder="любая">
+          </label>
+          <label class="field">
+            <span class="label">Опубликовано от</span>
+            <input type="date" id="dateFrom">
+          </label>
+          <label class="field">
+            <span class="label">по</span>
+            <input type="date" id="dateTo">
+          </label>
+          <label class="field">
+            <span class="label">ОКПД2</span>
+            <input type="text" id="okpd2" placeholder="45.20, 33.12">
+          </label>
+          <label class="field">
+            <span class="label">ИНН заказчика</span>
+            <input type="text" id="customer" inputmode="numeric" placeholder="3906000000">
+          </label>
+        </div>
+        <div class="more-foot">
+          <label class="check">
+            <input type="checkbox" id="withPrice">
+            <span>только с указанной ценой</span>
+          </label>
+          <button type="button" class="reset" id="reset">Сбросить фильтры</button>
+        </div>
+      </form>
+    </div>
+
+    <div class="split" id="split">
+      <section class="results">
+        <div class="results-head">
+          <h1 id="resultCount">—</h1>
+          <p class="subtle" id="resultHint"></p>
+        </div>
+
+        <ul class="list" id="list" aria-live="polite"></ul>
+
+        <div class="skeleton" id="skeleton" aria-hidden="true"></div>
+
+        <div class="empty" id="empty" hidden>
+          <svg class="empty-art" width="104" height="78" viewBox="0 0 120 90" fill="none" aria-hidden="true">
+            <rect x="10" y="16" width="100" height="60" rx="10" stroke="currentColor" stroke-width="1.6" opacity=".35"/>
+            <path d="M22 34h46M22 46h62M22 58h34" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" opacity=".25"/>
+            <circle cx="86" cy="52" r="13" stroke="currentColor" stroke-width="2" opacity=".5"/>
+            <path d="m95 61 9 9" stroke="currentColor" stroke-width="2" stroke-linecap="round" opacity=".5"/>
+          </svg>
+          <p class="empty-title">Ничего не нашлось</p>
+          <p class="subtle">Уберите часть фильтров или измените запрос.</p>
+          <button type="button" class="empty-reset" id="emptyReset">Сбросить фильтры</button>
+        </div>
+
+        <nav class="pager" id="pager" aria-label="Страницы результатов" hidden>
+          <button type="button" id="prev" class="pager-btn" aria-label="Предыдущая страница">←</button>
+          <div class="pager-pages" id="pages"></div>
+          <button type="button" id="next" class="pager-btn" aria-label="Следующая страница">→</button>
+        </nav>
+      </section>
+
+      <aside class="detail" id="detail" aria-live="polite">
+        <div class="detail-placeholder" id="detailPlaceholder">
+          <p class="detail-ph">Выберите извещение</p>
+          <p class="subtle">Здесь появятся реквизиты, ссылка на карточку и документы закупки.</p>
+        </div>
+        <div class="detail-body" id="detailBody" hidden></div>
+      </aside>
+    </div>
+  </section>
+
+  <section class="view" id="view-sources" hidden>
+    <div class="panel">
+      <h1 class="panel-title">Источники</h1>
+      <p class="subtle panel-lead">Какие источники отдают данные и сколько записей пришло из каждого.</p>
+      <div class="source-grid" id="sourceGrid"></div>
+    </div>
+  </section>
+
+  <section class="view" id="view-stats" hidden>
+    <div class="panel">
+      <h1 class="panel-title">Статистика выборки</h1>
+      <p class="subtle panel-lead">Распределение извещений по законам, регионам и срокам подачи.</p>
+      <div class="stats-grid">
+        <div class="stat-card">
+          <h2>По закону</h2>
+          <div class="bars" id="lawBars"></div>
+        </div>
+        <div class="stat-card">
+          <h2>По регионам</h2>
+          <div class="bars" id="regionBars"></div>
+        </div>
+        <div class="stat-card">
+          <h2>Сроки подачи</h2>
+          <div class="bars" id="deadlineBars"></div>
+        </div>
+      </div>
+      <p class="footnote" id="dataNote"></p>
+    </div>
+  </section>
+</main>
+
+<div class="sheet" id="sheet" hidden>
+  <div class="sheet-backdrop" data-close></div>
+  <article class="sheet-card" role="dialog" aria-modal="true" aria-labelledby="sheetTitle">
+    <button class="sheet-close" data-close aria-label="Закрыть">×</button>
+    <div id="sheetBody"></div>
+  </article>
+</div>
+
+<script src="app.js"></script>
+</body>
+</html>
