@@ -8,4 +8,5 @@ build/
 dist/
 tenders.db
 tenders.db-*
+.mlai/
 .env
